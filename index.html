@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Română cu Mascote — Mini Platformă</title>
+  <style>
+    :root{
+      --bg:#0e0f1a;
+      --card:#14162a;
+      --accent:#ff5c8a;
+      --accent2:#31d2f2;
+      --accent3:#7cf37c;
+      --accent4:#ffd166;
+      --text:#f7f9ff;
+      --muted:#c9d1ff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text); background: radial-gradient(1200px 600px at 20% 10%, #1f2140, #0e0f1a 60%);
+      overflow-x:hidden;
+    }
+    .container{max-width:1100px; margin:0 auto; padding:24px}
+    header{display:flex; align-items:center; justify-content:space-between; gap:12px}
+    h1{font-size:clamp(22px, 4vw, 36px); margin:8px 0}
+    .chip{display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:#1b1d34; color:var(--muted); font-weight:600; font-size:14px}
+    .btn{appearance:none; border:none; background:linear-gradient(135deg,var(--accent),#ff8db0); color:#0e0f1a; font-weight:800; padding:12px 18px; border-radius:16px; cursor:pointer; box-shadow:0 12px 30px rgba(255,92,138,.3); transition: transform .08s ease, box-shadow .2s ease}
+    .btn:hover{transform:translateY(-2px); box-shadow:0 18px 34px rgba(255,92,138,.4)}
+    .btn.secondary{background:linear-gradient(135deg,var(--accent2),#6be3ff); color:#041015; box-shadow:0 12px 30px rgba(49,210,242,.25)}
+    .btn.ghost{background:#1a1d33; color:var(--muted); box-shadow:none}
+
+    /* Panels */
+    .panel{display:none; animation:fadeIn .35s ease both}
+    .panel.active{display:block}
+    @keyframes fadeIn{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+
+    /* Card grid */
+    .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-top:18px}
+    .card{background:linear-gradient(180deg,#171a36,#101227); border:1px solid #2a2d55; border-radius:18px; padding:16px; position:relative; overflow:hidden}
+    .card h3{margin:8px 0 4px; font-size:18px}
+    .card p{margin:0; color:var(--muted); font-size:14px}
+    .card .cta{margin-top:12px}
+
+    /* Mascots */
+    .mascots{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:16px; margin-top:18px}
+    .mascot{cursor:pointer; padding:14px; border-radius:18px; background:linear-gradient(180deg,#171a36,#101227); border:2px solid transparent; transition:.2s transform, .3s border-color; text-align:center}
+    .mascot:hover{transform:translateY(-4px); border-color:#3c4180}
+    .mascot svg{width:120px; height:120px; filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+    .mascot .name{margin-top:8px; font-weight:700}
+
+    /* Steps breadcrumb */
+    .steps{display:flex; gap:10px; flex-wrap:wrap; align-items:center; color:var(--muted); font-size:14px}
+    .steps .dot{width:8px; height:8px; border-radius:50%; background:#2f3466; display:inline-block}
+
+    /* Game area */
+    .game-area{margin-top:18px; background:linear-gradient(180deg,#15183a,#0f1126); border:1px solid #2b2f5a; border-radius:18px; padding:18px}
+    .game-header{display:flex; justify-content:space-between; align-items:center; gap:10px}
+    .score{font-weight:800}
+
+    /* Color tap game */
+    .color-target{font-size:18px; margin:6px 0 12px}
+    .colors{display:grid; grid-template-columns:repeat(3,80px); gap:12px; place-items:center}
+    .color-dot{width:70px; height:70px; border-radius:50%; cursor:pointer; border:3px solid rgba(255,255,255,.08); box-shadow:0 6px 16px rgba(0,0,0,.35); transition: transform .08s}
+    .color-dot:active{transform:scale(.95)}
+
+    /* Rocket numbers */
+    .launchpad{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+    .num-btn{padding:10px 12px; border-radius:10px; background:#1b1e3a; color:#bcd2ff; border:1px solid #2a2e5a; cursor:pointer; font-weight:800}
+    .space{height:220px; background:radial-gradient(600px 180px at 50% 90%,#222856,#0c0d1a 60%); border-radius:14px; margin-top:14px; position:relative; overflow:hidden}
+    .rocket{position:absolute; bottom:12px; left:calc(50% - 18px); width:36px; height:80px; background:linear-gradient(180deg,#d7efff,#5bd6ff); border-radius:18px 18px 6px 6px; box-shadow:0 0 18px rgba(49,210,242,.6)}
+    .rocket:before{content:""; position:absolute; bottom:-12px; left:8px; right:8px; height:12px; background:conic-gradient(from 0deg at 50% 0%, #ffd166, #ff5c8a, #ffd166); filter:blur(4px); border-radius:0 0 10px 10px; animation:flicker .25s infinite}
+    @keyframes flicker{50%{opacity:.6; transform:scaleX(.95)}}
+
+    /* Drag & drop */
+    .drag-wrap{display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-top:8px}
+    .bank{background:#111330; border:1px dashed #3a3f78; border-radius:12px; padding:12px; min-height:120px}
+    .token{display:inline-block; padding:8px 10px; margin:6px; background:#1c2050; color:#e5ecff; border-radius:10px; border:1px solid #38408f; cursor:grab; font-weight:700}
+    .drop-title{font-weight:800; color:#cfe2ff}
+
+    /* Game cards grid */
+    .game-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px}
+
+    /* Quiz */
+    .question{font-size:18px; font-weight:700}
+    .answers{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px}
+    .answer{background:#1a1d39; border:1px solid #2c3164; padding:10px; border-radius:12px; cursor:pointer; text-align:center; font-weight:800}
+    .answer:hover{outline:2px solid #3e5bff}
+
+    /* Floating helper mascot bubble */
+    .helper{position:fixed; right:18px; bottom:18px; background:#121533; border:1px solid #2b2f63; color:#dfe6ff; padding:10px 12px; border-radius:14px; box-shadow:0 10px 24px rgba(0,0,0,.35); display:flex; gap:10px; align-items:center}
+    .helper .mini{width:40px; height:40px}
+
+    /* Mute toggle */
+    .mute{background:#1a1d33; border:1px solid #2c3164; color:#cfe2ff; padding:8px 10px; border-radius:12px; font-weight:800; cursor:pointer}
+
+    /* Small badges */
+    .badge{display:inline-flex; align-items:center; gap:6px; background:#1b2045; border:1px solid #2b3080; color:#d6e2ff; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:800}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="chip">Română cu Mascote • <span id="activeMascotName" style="margin-left:6px; font-weight:800">—</span></div>
+        <h1>Hai să învățăm româna jucându-ne! 🚀🍎🌈</h1>
+        <div class="steps"><span class="badge"><span>1</span> Alege mascotă</span> <span class="dot"></span> <span class="badge"><span>2</span> Alege nivel</span> <span class="dot"></span> <span class="badge"><span>3</span> Alege joc</span></div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center">
+        <button class="mute" id="muteBtn">🔊 Sunet: ON</button>
+        <button class="btn ghost" id="homeBtn">🏠 Acasă</button>
+      </div>
+    </header>
+
+    <!-- PANEL 1: Mascots -->
+    <section id="panel-mascots" class="panel active">
+      <p>Alege-ți ghidul preferat. Te va însoți în toate jocurile și îți va da mesaje prietenoase.</p>
+      <div class="mascots" id="mascotsGrid"></div>
+    </section>
+
+    <!-- PANEL 2: Level selection -->
+    <section id="panel-level" class="panel">
+      <div class="card">
+        <h3>Începe aventura 🚀</h3>
+        <p>Alege nivelul potrivit: <strong>Începători</strong> sau <strong>Intermediari</strong>.</p>
+        <div style="display:flex; gap:10px; margin-top:12px">
+          <button class="btn" data-level="beginner">Începători</button>
+          <button class="btn secondary" data-level="intermediate">Intermediari</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: Games list -->
+    <section id="panel-games" class="panel">
+      <div class="card" id="gamesHeader">
+        <h3 id="levelTitle">Jocuri</h3>
+        <p>Apasă pe un joc pentru a începe. Toate jocurile sunt în chenare colorate ✨</p>
+      </div>
+      <div class="game-grid" id="gamesGrid"></div>
+    </section>
+
+    <!-- PANEL 4: Game area -->
+    <section id="panel-game" class="panel">
+      <div class="game-area">
+        <div class="game-header">
+          <div>
+            <div class="chip" id="gameTitle">Joc</div>
+            <div class="score" id="scoreText">Scor: 0</div>
+          </div>
+          <div style="display:flex; gap:8px">
+            <button class="btn ghost" id="backToGames">← Înapoi la jocuri</button>
+            <button class="btn" id="restartGame">🔁 Repornește</button>
+          </div>
+        </div>
+        <div id="gameContent" style="margin-top:12px"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating helper with mini-mascot -->
+  <div class="helper" id="helper" style="display:none">
+    <svg class="mini" id="helperSvg" viewBox="0 0 120 120"></svg>
+    <div id="helperText">Salut! Eu sunt ghidul tău! 💫</div>
+  </div>
+
+  <script>
+    // ---- Simple Synth Sounds (no external files) ----
+    let SOUND_ENABLED = true;
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    function beep(freq=600, dur=0.12, type='sine', gain=0.03){
+      if(!SOUND_ENABLED) return;
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.value = gain;
+      o.connect(g); g.connect(ac.destination);
+      o.start();
+      setTimeout(()=>{ o.stop(); }, dur*1000);
+    }
+    function correctSfx(){ beep(880, .09, 'triangle', .045); setTimeout(()=>beep(1320,.08,'triangle',.04), 90) }
+    function wrongSfx(){ beep(220, .12, 'sawtooth', .04); }
+    function winSfx(){ [660,880,990,1320].forEach((f,i)=>setTimeout(()=>beep(f,.1,'square',.05),i*120)); }
+
+    document.getElementById('muteBtn').addEventListener('click',()=>{
+      SOUND_ENABLED = !SOUND_ENABLED;
+      document.getElementById('muteBtn').textContent = SOUND_ENABLED? '🔊 Sunet: ON' : '🔇 Sunet: OFF';
+    });
+
+    // ---- UI helpers ----
+    const panels = {
+      mascots: document.getElementById('panel-mascots'),
+      level: document.getElementById('panel-level'),
+      games: document.getElementById('panel-games'),
+      game: document.getElementById('panel-game'),
+    };
+    function showPanel(name){
+      Object.values(panels).forEach(p=>p.classList.remove('active'));
+      panels[name].classList.add('active');
+    }
+    document.getElementById('homeBtn').addEventListener('click',()=>{
+      showPanel('mascots');
+    });
+
+    // ---- Mascots (SVG inline generators) ----
+    const mascots = [
+      { id:'vulpite', name:'Vulpița', color:'#ff8c69', draw:foxSvg },
+      { id:'delfin', name:'Delfinul', color:'#6be3ff', draw:dolphinSvg },
+      { id:'iepuras', name:'Iepurașul', color:'#ffd166', draw:bunnySvg },
+      { id:'pisica', name:'Pisicuța', color:'#caa7ff', draw:catSvg },
+      { id:'dragonel', name:'Dragonel', color:'#7cf37c', draw:dragonSvg },
+    ];
+
+    function foxSvg(){
+      return `<svg viewBox='0 0 120 120'>
+        <defs><linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#ff9b6e'/><stop offset='1' stop-color='#ff5c2a'/></linearGradient></defs>
+        <circle cx='60' cy='60' r='56' fill='url(#f)'/>
+        <path d='M25 45 L45 30 L50 50 Z' fill='#fff6e9'/>
+        <path d='M95 45 L75 30 L70 50 Z' fill='#fff6e9'/>
+        <ellipse cx='60' cy='72' rx='30' ry='20' fill='#fff6e9'/>
+        <circle cx='48' cy='64' r='4' fill='#333'/>
+        <circle cx='72' cy='64' r='4' fill='#333'/>
+        <path d='M50 78 Q60 86 70 78' stroke='#333' stroke-width='3' fill='none' stroke-linecap='round'/>
+      </svg>`;
+    }
+    function dolphinSvg(){
+      return `<svg viewBox='0 0 120 120'>
+        <defs><linearGradient id='d' x1='0' y1='0' x2='1' y2='1'><stop stop-color='#7ee7ff'/><stop offset='1' stop-color='#2bbef0'/></linearGradient></defs>
+        <circle cx='60' cy='60' r='56' fill='url(#d)'/>
+        <path d='M30 70 C45 40, 90 40, 90 70 C80 62,62 80,48 80 C38 80,32 75,30 70Z' fill='#e9fbff'/>
+        <circle cx='70' cy='60' r='3' fill='#223'
+        /><path d='M63 76 q6 4 14 4' stroke='#1b3b5a' stroke-width='3' fill='none' stroke-linecap='round'/>
+      </svg>`;
+    }
+    function bunnySvg(){
+      return `<svg viewBox='0 0 120 120'>
+        <defs><linearGradient id='b' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#ffe58a'/><stop offset='1' stop-color='#ffc14d'/></linearGradient></defs>
+        <circle cx='60' cy='60' r='56' fill='url(#b)'/>
+        <rect x='46' y='12' width='8' height='26' rx='4' fill='#fff6e0'/>
+        <rect x='66' y='12' width='8' height='26' rx='4' fill='#fff6e0'/>
+        <ellipse cx='60' cy='70' rx='28' ry='22' fill='#fff6e0'/>
+        <circle cx='50' cy='64' r='4' fill='#333'/>
+        <circle cx='70' cy='64' r='4' fill='#333'/>
+        <path d='M50 76 Q60 84 70 76' stroke='#333' stroke-width='3' fill='none' stroke-linecap='round'/>
+      </svg>`;
+    }
+    function catSvg(){
+      return `<svg viewBox='0 0 120 120'>
+        <defs><linearGradient id='c' x1='0' y1='0' x2='1' y2='1'><stop stop-color='#d8c6ff'/><stop offset='1' stop-color='#9e7cff'/></linearGradient></defs>
+        <circle cx='60' cy='60' r='56' fill='url(#c)'/>
+        <path d='M30 40 L45 25 L50 45 Z' fill='#f2eaff'/>
+        <path d='M90 40 L75 25 L70 45 Z' fill='#f2eaff'/>
+        <ellipse cx='60' cy='72' rx='28' ry='20' fill='#f2eaff'/>
+        <circle cx='50' cy='66' r='4' fill='#333'/>
+        <circle cx='70' cy='66' r='4' fill='#333'/>
+        <path d='M48 70 l-14 2 M72 70 l14 2' stroke='#333' stroke-width='2' stroke-linecap='round'/>
+        <path d='M50 80 Q60 88 70 80' stroke='#333' stroke-width='3' fill='none' stroke-linecap='round'/>
+      </svg>`;
+    }
+    function dragonSvg(){
+      return `<svg viewBox='0 0 120 120'>
+        <defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#9bff9b'/><stop offset='1' stop-color='#41e67a'/></linearGradient></defs>
+        <circle cx='60' cy='60' r='56' fill='url(#g)'/>
+        <path d='M40 50 q20 -18 40 0 q-2 20 -20 26 q-18 -6 -20 -26z' fill='#eaffea'/>
+        <circle cx='54' cy='58' r='3.5' fill='#233'/>
+        <circle cx='72' cy='58' r='3.5' fill='#233'/>
+        <path d='M60 78 q10 -4 14 0' stroke='#2b3' stroke-width='3' fill='none' stroke-linecap='round'/>
+        <path d='M36 46 l-8 -8 l4 12z' fill='#eaffea'/>
+      </svg>`;
+    }
+
+    // Render mascots
+    const mascotsGrid = document.getElementById('mascotsGrid');
+    let activeMascot = null;
+    function renderMascots(){
+      mascotsGrid.innerHTML = '';
+      mascots.forEach(m=>{
+        const card = document.createElement('div');
+        card.className = 'mascot';
+        card.innerHTML = `${m.draw()}<div class='name'>${m.name}</div>`;
+        card.addEventListener('click',()=>{
+          activeMascot = m;
+          document.getElementById('activeMascotName').textContent = m.name;
+          document.getElementById('helperSvg').innerHTML = m.draw().replace('viewBox="0 0 120 120"','viewBox="0 0 120 120"');
+          document.getElementById('helper').style.display = 'flex';
+          correctSfx();
+          showPanel('level');
+          helperSay(`Eu sunt ${m.name}! Hai să alegem nivelul.`);
+        });
+        mascotsGrid.appendChild(card);
+      });
+    }
+    renderMascots();
+
+    function helperSay(text){
+      const el = document.getElementById('helperText');
+      el.textContent = text;
+    }
+
+    // Level selection
+    const levelBtns = document.querySelectorAll('#panel-level .btn');
+    let currentLevel = 'beginner';
+    levelBtns.forEach(b=>{
+      b.addEventListener('click',()=>{
+        currentLevel = b.dataset.level;
+        showGamesForLevel(currentLevel);
+        showPanel('games');
+        helperSay(`Am ales nivelul ${currentLevel==='beginner'?'Începători':'Intermediari'}. Alege un joc!`);
+      });
+    });
+
+    // Game registry
+    const gamesRegistry = {
+      beginner:[
+        { id:'colors', title:'Culori magice 🌈', desc:'Atinge culoarea corectă!', run:gameColors },
+        { id:'numbers', title:'Racheta numerelor 🚀', desc:'Apasă 1→10 pentru lansare!', run:gameNumbers },
+        { id:'fruitsveg', title:'Potrivește fructe & legume 🍎🥕', desc:'Trage cuvintele la categoria potrivită.', run:gameFruitsVeg },
+      ],
+      intermediate:[
+        { id:'guess', title:'Ghiceste personajul 🕵️‍♀️', desc:'Citește indiciile și alege corect.', run:gameGuessCharacter },
+        { id:'hobbies', title:'Hobby Match 🎨⚽', desc:'Potrivește hobby-urile cu simbolurile.', run:gameHobbies },
+        { id:'family', title:'Cine este cine? 👨‍👩‍👧‍👦', desc:'Întrebări despre familie.', run:gameFamilyQuiz },
+      ]
+    };
+
+    const gamesGrid = document.getElementById('gamesGrid');
+    const levelTitle = document.getElementById('levelTitle');
+
+    function showGamesForLevel(level){
+      levelTitle.textContent = level==='beginner'? 'Jocuri — Începători' : 'Jocuri — Intermediari';
+      gamesGrid.innerHTML = '';
+      gamesRegistry[level].forEach(g=>{
+        const c = document.createElement('div');
+        c.className = 'card';
+        c.innerHTML = `<h3>${g.title}</h3><p>${g.desc}</p><div class='cta'><button class='btn' data-game='${g.id}'>Joacă</button></div>`;
+        c.querySelector('button').addEventListener('click',()=>startGame(level,g.id));
+        gamesGrid.appendChild(c);
+      });
+    }
+
+    // Game runtime
+    const gameTitle = document.getElementById('gameTitle');
+    const scoreText = document.getElementById('scoreText');
+    const gameContent = document.getElementById('gameContent');
+    document.getElementById('backToGames').addEventListener('click',()=>{ showPanel('games'); });
+
+    let currentGame = null;
+    function startGame(level, gameId){
+      const g = gamesRegistry[level].find(x=>x.id===gameId);
+      if(!g) return;
+      currentGame = { level, id: gameId, score:0, state:{} };
+      gameTitle.textContent = `${g.title}`;
+      scoreText.textContent = `Scor: 0`;
+      showPanel('game');
+      g.run();
+      helperSay(`Spor la joacă! ${activeMascot?activeMascot.name:''} te urmărește.`);
+    }
+    document.getElementById('restartGame').addEventListener('click',()=>{
+      if(!currentGame) return;
+      startGame(currentGame.level, currentGame.id);
+    });
+
+    // ---- GAME 1: Colors (beginner) ----
+    function gameColors(){
+      const colors = [
+        {name:'roșu', code:'#ff4d4f'},
+        {name:'albastru', code:'#4096ff'},
+        {name:'galben', code:'#ffd166'},
+        {name:'verde', code:'#52d96e'},
+        {name:'mov', code:'#a26bff'},
+        {name:'portocaliu', code:'#ff8c42'},
+      ];
+      let round = 0, targetIndex = 0;
+      gameContent.innerHTML = `<div class='card'>
+        <div class='color-target'>Atinge culoarea: <strong id='targetName'></strong></div>
+        <div class='colors' id='colorsGrid'></div>
+        <div class='chip'>Rundă: <span id='roundNo'>1</span> / 5</div>
+      </div>`;
+      const targetName = document.getElementById('targetName');
+      const grid = document.getElementById('colorsGrid');
+      const roundNo = document.getElementById('roundNo');
+
+      function renderRound(){
+        const choice = shuffle(colors).slice(0,6);
+        targetIndex = Math.floor(Math.random()*choice.length);
+        targetName.textContent = choice[targetIndex].name;
+        grid.innerHTML = '';
+        choice.forEach((c,i)=>{
+          const d = document.createElement('div'); d.className='color-dot'; d.style.background=c.code;
+          d.addEventListener('click',()=>{
+            if(i===targetIndex){
+              currentGame.score++; scoreText.textContent = `Scor: ${currentGame.score}`; correctSfx();
+            } else { wrongSfx(); }
+            round++;
+            roundNo.textContent = round+1;
+            if(round>=5){
+              gameContent.innerHTML += `<div class='card' style='margin-top:10px'><h3>Bravo! 🎉</h3><p>Ai terminat jocul Culori magice.</p></div>`;
+              winSfx();
+            } else {
+              renderRound();
+            }
+          });
+          grid.appendChild(d);
+        });
+      }
+      renderRound();
+    }
+
+    // ---- GAME 2: Numbers Rocket (beginner) ----
+    function gameNumbers(){
+      gameContent.innerHTML = `<div class='card'>
+        <div><strong>Apasă numerele în ordine 1 → 10</strong> pentru a lansa racheta! Dacă greșești, o luăm de la capăt.</div>
+        <div class='launchpad' id='launchpad'></div>
+        <div class='space'><div class='rocket' id='rocket'></div></div>
+      </div>`;
+      const pad = document.getElementById('launchpad');
+      const rocket = document.getElementById('rocket');
+      let next = 1;
+      function reset(){ next=1; pad.innerHTML=''; rocket.style.transform='translateY(0)'; render(); wrongSfx(); }
+      function render(){
+        for(let i=1;i<=10;i++){
+          const b = document.createElement('button'); b.className='num-btn'; b.textContent=i;
+          b.addEventListener('click',()=>{
+            if(i===next){
+              correctSfx();
+              b.style.background = '#24305f'; b.style.opacity = .6; b.disabled = true;
+              next++;
+              currentGame.score++; scoreText.textContent = `Scor: ${currentGame.score}`;
+              const progress = (next-1)/10; rocket.style.transform = `translateY(-${Math.floor(160*progress)}px)`;
+              if(next===11){ winSfx(); gameContent.innerHTML += `<div class='card' style='margin-top:10px'><h3>Decolare reușită! 🚀</h3><p>Ai apăsat corect toate numerele.</p></div>`; }
+            } else { reset(); }
+          });
+          pad.appendChild(b);
+        }
+      }
+      render();
+    }
+
+    // ---- GAME 3: Fruits vs Vegetables (beginner) ----
+    function gameFruitsVeg(){
+      const words = [
+        {t:'măr', cat:'fruct'}, {t:'banană', cat:'fruct'}, {t:'căpșună', cat:'fruct'}, {t:'portocală', cat:'fruct'},
+        {t:'morcov', cat:'legumă'}, {t:'cartof', cat:'legumă'}, {t:'roșie', cat:'legumă'}, {t:'castravete', cat:'legumă'},
+      ];
+      gameContent.innerHTML = `<div class='card'>
+        <div><strong>Trage cuvintele</strong> în cutia potrivită: <span class='badge'>Fructe</span> sau <span class='badge'>Legume</span>.</div>
+        <div class='drag-wrap'>
+          <div class='bank' id='bank'></div>
+          <div>
+            <div class='drop-title'>Fructe</div>
+            <div class='bank' id='drop-fruct'></div>
+            <div class='drop-title' style='margin-top:10px'>Legume</div>
+            <div class='bank' id='drop-leguma'></div>
+          </div>
+        </div>
+      </div>`;
+      const bank = document.getElementById('bank');
+      const dropF = document.getElementById('drop-fruct');
+      const dropL = document.getElementById('drop-leguma');
+
+      shuffle(words).forEach(w=>{
+        const el = document.createElement('span'); el.className='token'; el.textContent = w.t; el.draggable=true; el.dataset.cat=w.cat;
+        bank.appendChild(el);
+      });
+      ;[bank,dropF,dropL].forEach(zone=>{
+        zone.addEventListener('dragover',e=>{ e.preventDefault(); zone.style.background='#0f1233'; });
+        zone.addEventListener('dragleave',()=>{ zone.style.background=''; });
+        zone.addEventListener('drop',e=>{
+          e.preventDefault(); zone.style.background='';
+          const id = e.dataTransfer.getData('text/plain');
+          const node = document.getElementById(id);
+          if(node) zone.appendChild(node);
+        });
+      });
+      // attach dragstart with ids
+      document.querySelectorAll('.token').forEach((t,i)=>{
+        const id = 'tok'+i; t.id=id; t.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/plain', id); });
+      });
+
+      // Check correctness when all tokens placed
+      const observer = new MutationObserver(()=>{
+        const total = document.querySelectorAll('.token').length;
+        const placed = (dropF.children.length + dropL.children.length);
+        if(placed === total){
+          let ok=0; document.querySelectorAll('#drop-fruct .token').forEach(t=>{ if(t.dataset.cat==='fruct') ok++; });
+          document.querySelectorAll('#drop-leguma .token').forEach(t=>{ if(t.dataset.cat==='legumă') ok++; });
+          currentGame.score = ok; scoreText.textContent = `Scor: ${currentGame.score}/${total}`;
+          if(ok===total){ winSfx(); helperSay('Perfect! Toate au fost potrivite corect.'); }
+          else { wrongSfx(); helperSay(`Ai ${ok} corecte din ${total}. Încearcă să rearanjezi!`); }
+        }
+      });
+      observer.observe(dropF,{childList:true});
+      observer.observe(dropL,{childList:true});
+    }
+
+    // ---- GAME 4: Guess the Character (intermediate) ----
+    function gameGuessCharacter(){
+      const bank = [
+        {person:'mama', clues:['Sunt adult.', 'Gătesc des.', 'Am grijă de familie.']},
+        {person:'tatăl', clues:['Îmi place să repar lucruri.', 'Conduc mașina familiei.', 'Sunt părinte.']},
+        {person:'sora', clues:['Suntem apropiați ca vârstă.', 'Îmi plac păpușile / fashion.', 'Fac parte din familia ta.']},
+        {person:'fratele', clues:['Mă joc fotbal.', 'Îți împrumut jocurile.', 'Fac parte din familia ta.']},
+        {person:'bunica', clues:['Fac cozonac.', 'Povestesc amintiri.', 'Sunt părinte pentru părinții tăi.']},
+        {person:'bunicul', clues:['Pescuiesc uneori.', 'Spun glume vechi.', 'Sunt părinte pentru părinții tăi.']},
+      ];
+      const item = bank[Math.floor(Math.random()*bank.length)];
+      let clueIdx = 0; let attempts = 0;
+      gameContent.innerHTML = `<div class='card'>
+        <div class='question'>Cine sunt eu?</div>
+        <div id='clues' style='margin-top:8px'></div>
+        <div class='answers' id='choices'></div>
+      </div>`;
+      const cluesBox = document.getElementById('clues');
+      const choices = document.getElementById('choices');
+
+      function renderClue(){
+        const c = document.createElement('div'); c.textContent = 'Indiciu: ' + item.clues[clueIdx]; cluesBox.appendChild(c);
+      }
+      function renderChoices(){
+        const opts = shuffle(['mama','tatăl','sora','fratele','bunica','bunicul']).slice(0,4);
+        if(!opts.includes(item.person)) opts[Math.floor(Math.random()*opts.length)] = item.person;
+        choices.innerHTML='';
+        opts.forEach(o=>{
+          const b = document.createElement('div'); b.className='answer'; b.textContent=o;
+          b.addEventListener('click',()=>{
+            if(o===item.person){ correctSfx(); currentGame.score+=3-clueIdx; scoreText.textContent=`Scor: ${currentGame.score}`; winSfx(); choices.innerHTML=''; cluesBox.innerHTML += `<div><strong>Răspuns corect:</strong> ${item.person} 🎉</div>`; }
+            else { wrongSfx(); attempts++; if(clueIdx < item.clues.length-1){ clueIdx++; renderClue(); } }
+          });
+          choices.appendChild(b);
+        });
+      }
+      renderClue(); renderChoices();
+    }
+
+    // ---- GAME 5: Hobby Match (intermediate) ----
+    function gameHobbies(){
+      const pairs = [
+        {label:'fotbal', icon:'⚽'}, {label:'desen', icon:'🎨'}, {label:'citit', icon:'📚'}, {label:'vioară', icon:'🎻'}, {label:'jocuri video', icon:'🎮'}, {label:'puzzle', icon:'🧩'}
+      ];
+      gameContent.innerHTML = `<div class='card'>
+        <div><strong>Potrivește hobby-ul</strong> cu simbolul corect. Trage etichetele pe emoji-uri.</div>
+        <div class='drag-wrap'>
+          <div class='bank' id='hbank'></div>
+          <div class='bank' id='hdrop'></div>
+        </div>
+      </div>`;
+      const hbank = document.getElementById('hbank');
+      const hdrop = document.getElementById('hdrop');
+      const shuffled = shuffle(pairs);
+      shuffled.forEach((p,i)=>{
+        const tok = document.createElement('span'); tok.className='token'; tok.textContent=p.label; tok.draggable=true; tok.id='hTok'+i; tok.dataset.icon=p.icon;
+        hbank.appendChild(tok);
+      });
+      // targets
+      pairs.forEach((p,i)=>{
+        const target = document.createElement('div'); target.className='token'; target.style.background='#15204a'; target.style.borderStyle='dashed'; target.textContent=p.icon + ' — aici'; target.id='target'+i; target.dataset.icon=p.icon; target.dataset.accept='';
+        hdrop.appendChild(target);
+      });
+      // DnD
+      document.querySelectorAll('#hbank .token').forEach(t=>{
+        t.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/plain', t.id); });
+      });
+      document.querySelectorAll('#hdrop .token').forEach(zone=>{
+        zone.addEventListener('dragover',e=>{ e.preventDefault(); });
+        zone.addEventListener('drop',e=>{
+          e.preventDefault();
+          const id = e.dataTransfer.getData('text/plain');
+          const node = document.getElementById(id);
+          if(node && !zone.dataset.accept){
+            zone.dataset.accept = node.dataset.icon;
+            zone.textContent = zone.dataset.icon + ' — ' + node.textContent;
+            zone.style.borderStyle='solid'; correctSfx();
+            node.remove();
+            currentGame.score++; scoreText.textContent=`Scor: ${currentGame.score}/${pairs.length}`;
+            if(currentGame.score===pairs.length){ winSfx(); }
+          }
+        });
+      });
+    }
+
+    // ---- GAME 6: Family Quiz (intermediate) ----
+    function gameFamilyQuiz(){
+      const qs = [
+        {q:"Fratele mamei tale este…", a:['unchiul','bunicul','verișorul','nașul'], c:'unchiul'},
+        {q:"Mama tatălui tău este…", a:['mătușa','bunica','sora','cumnata'], c:'bunica'},
+        {q:"Copilul surorii tale este…", a:['verișorul','nepotul','unchiul','finul'], c:'nepotul'},
+        {q:"Sora soției tatălui tău este…", a:['mătușa','bunica','cumnata','nepoata'], c:'mătușa'},
+      ];
+      let idx = 0; currentGame.score=0;
+      gameContent.innerHTML = `<div class='card'>
+        <div class='question' id='fq'>Întrebare</div>
+        <div class='answers' id='fa'></div>
+        <div class='chip' id='fprogress'>0 / ${qs.length}</div>
+      </div>`;
+      const fq = document.getElementById('fq');
+      const fa = document.getElementById('fa');
+      const fp = document.getElementById('fprogress');
+
+      function render(){
+        const item = qs[idx]; fq.textContent = item.q; fa.innerHTML='';
+        shuffle(item.a).forEach(opt=>{
+          const b = document.createElement('div'); b.className='answer'; b.textContent=opt; b.addEventListener('click',()=>{
+            if(opt===item.c){ correctSfx(); currentGame.score++; }
+            else { wrongSfx(); }
+            idx++; fp.textContent = `${Math.min(idx,qs.length)} / ${qs.length}`; scoreText.textContent=`Scor: ${currentGame.score}`;
+            if(idx>=qs.length){ if(currentGame.score===qs.length) winSfx(); fa.innerHTML=''; fq.innerHTML = `Gata! Ai răspuns corect la <strong>${currentGame.score}</strong> din ${qs.length}.`; }
+            else render();
+          });
+          fa.appendChild(b);
+        });
+      }
+      render();
+    }
+
+    // Utils
+    function shuffle(arr){ return arr.map(v=>({v, r:Math.random()})).sort((a,b)=>a.r-b.r).map(o=>o.v); }
+  </script>
+</body>
+</html>
